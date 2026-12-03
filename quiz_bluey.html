@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz di Bluey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+/* Palette ispirata a Bluey: cielo di Brisbane, blu Bluey, arancio Bingo, prato */
+:root{--sky-top:#B5DEF5;--sky-bottom:#FFF1D0;--card:#FFFBF1;--ink:#2E4A6E;
+--purple:#5B9BD5;--purple-dark:#3A78B5;--teal:#6CC36A;--coral:#F5A04A;--wrong:#E8715B;
+--shadow:0 6px 0 rgba(46,74,110,.20)}
+body{padding-bottom:60px}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:22px;background:#7BCB63;border-top:6px solid #5FB34A;pointer-events:none}
+.subtitle,footer{color:#4F6C93!important}
+.back{color:var(--purple-dark)}
+/* Stili specifici del quiz */
+.back{display:inline-block;margin-bottom:14px;color:var(--purple-dark);font-weight:800;text-decoration:none}
+.back:hover{text-decoration:underline}
+.progress{display:flex;align-items:center;gap:12px;margin-bottom:16px;font-family:'Fredoka',sans-serif;font-size:18px}
+.bar{flex:1;height:14px;background:rgba(255,255,255,.8);border-radius:10px;overflow:hidden;box-shadow:inset 0 2px 0 rgba(58,51,82,.12)}
+.bar span{display:block;height:100%;width:0;background:var(--teal);border-radius:10px;transition:width .3s}
+.panel{background:var(--card);border-radius:22px;padding:24px 20px;box-shadow:var(--shadow)}
+.question{font-family:'Fredoka',sans-serif;font-weight:500;font-size:24px;line-height:1.3;margin:0 0 20px}
+.answers{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.answer{display:block;width:100%;text-align:left;font:inherit;font-weight:800;font-size:17px;line-height:1.4;color:var(--ink);background:#fff;border:3px solid #D5E6F5;border-radius:18px;padding:12px 14px;cursor:pointer;transition:.15s}
+.answer .row{display:flex;gap:12px;align-items:flex-start}
+.letter{flex:none;width:34px;height:34px;border-radius:50%;background:var(--purple);color:#fff;font-family:'Fredoka',sans-serif;font-size:18px;display:flex;align-items:center;justify-content:center}
+.answer:hover:not(:disabled){border-color:var(--purple);transform:translateY(-2px)}
+.answer:disabled{cursor:default}
+.answer.correct{border-color:var(--teal);background:#E8F7E4}
+.answer.correct .letter{background:var(--teal)}
+.answer.wrong{border-color:var(--wrong);background:#FDECE7}
+.answer.wrong .letter{background:var(--wrong)}
+.answer.dim{opacity:.55}
+.comment{margin:10px 0 0 46px;font-weight:700;font-size:15px;color:#4F6C93}
+.verdict{font-family:'Fredoka',sans-serif;font-size:17px;display:block;margin-bottom:2px}
+.correct .verdict{color:#3E9A3C}.wrong .verdict{color:#C9503A}
+.next{margin-top:20px;display:none;align-items:center;gap:10px;border:0;cursor:pointer;background:var(--coral);color:#fff;font-family:'Fredoka',sans-serif;font-size:20px;padding:12px 26px;border-radius:30px;box-shadow:var(--shadow);margin-left:auto}
+.next.show{display:flex}
+.next:active{transform:scale(.97)}
+.result{text-align:center}
+.result .big{font-size:72px;margin:0}
+.result h2{font-family:'Fredoka',sans-serif;font-size:32px;margin:6px 0}
+.result .score{font-family:'Fredoka',sans-serif;font-size:54px;color:var(--purple-dark);margin:6px 0}
+.result p{font-weight:700;font-size:17px;color:#4F6C93}
+.hidden{display:none!important}
+@media (max-width:600px){.question{font-size:21px}.answer{font-size:16px}.comment{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <header>
+    <div class="logo">🐶</div>
+    <h1>Quiz di Bluey</h1>
+    <div class="subtitle">Quanto conosci gli episodi? Rispondi alle 26 domande!</div>
+  </header>
+
+  <a class="back" href="index.html">← Torna ai giochi</a>
+
+  <main>
+    <div id="quiz">
+      <div class="progress"><span id="count">1/26</span><div class="bar"><span id="fill"></span></div><span id="pts">⭐ 0</span></div>
+      <section class="panel">
+        <h2 class="question" id="q"></h2>
+        <ul class="answers" id="answers"></ul>
+        <button class="next" id="next" type="button"></button>
+      </section>
+    </div>
+
+    <section class="panel result hidden" id="result">
+      <p class="big" id="rEmoji"></p>
+      <h2 id="rTitle"></h2>
+      <div class="score" id="rScore"></div>
+      <p id="rMsg"></p>
+      <button class="next show" id="again" type="button">Ricomincia 🔄</button>
+    </section>
+  </main>
+
+  <footer>Fatto con ❤️ per i piccoli fan di Bluey</footer>
+</div>
+
+<script>
+const QUIZ = [
+ {
+  "q": "Nell'episodio 'Palla da yoga', per quale motivo il papà (Bandit) spiega di doversi sedere sulla grande palla verde?",
+  "opts": [
+   {
+    "t": "Per prepararsi al gioco dell'ascensore insieme a Bluey e Bingo.",
+    "c": "All'inizio il papà ripete che deve lavorare da casa e non ha tempo di fare il gioco dell'ascensore.",
+    "ok": false
+   },
+   {
+    "t": "Perché gli fa male la schiena a forza di cambiare i pannolini.",
+    "c": "Nel dialogo iniziale, il papà risponde alle bambine spiegando che la palla lo aiuta perché si è rotto la schiena cambiando i loro pannolini.",
+    "ok": true
+   },
+   {
+    "t": "Perché sta facendo degli esercizi di stretching guidati dalla mamma.",
+    "c": "Il papà si trova in soggiorno a lavorare da casa e usa la palla come seduta a causa del mal di schiena, non per fare ginnastica.",
+    "ok": false
+   },
+   {
+    "t": "Perché le figlie gli hanno nascosto la sedia dell'ufficio per giocare.",
+    "c": "Le bambine provano a coinvolgerlo nei giochi, ma la scelta di usare la palla da yoga è dovuta al suo mal di schiena.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "A cosa serve 'l'abbaio da bimba grande' che Bingo impara a usare con il papà?",
+  "opts": [
+   {
+    "t": "A comunicare chiaramente quando il papà sta giocando in modo troppo forte con lei.",
+    "c": "La mamma spiega a Bingo l'importanza di farsi sentire ad alta voce per far capire al papà quali sono i suoi limiti durante il gioco.",
+    "ok": true
+   },
+   {
+    "t": "A dimostrare a Bluey di essere cresciuta e di poter andare a scuola.",
+    "c": "Il contrasto non riguarda la scuola o la rivalità con Bluey, ma il fatto che il papà involontariamente gioca in modo troppo irruento.",
+    "ok": false
+   },
+   {
+    "t": "A chiamare la mamma quando papà non vuole giocare all'ascensore.",
+    "c": "La mamma incoraggia Bingo a parlare direttamente con il papà e a far valere la propria voce.",
+    "ok": false
+   },
+   {
+    "t": "A spaventare i finti clienti che arrivano durante il gioco dell'hotel.",
+    "c": "L'abbaio viene allenato specificamente dopo che Bingo ci rimane male perché il papà la fa balzare troppo in alto sulla palla.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nel gioco della 'sedia da consegna', dove dichiara di dover recapitare il secondo pacchetto il papà?",
+  "opts": [
+   {
+    "t": "A Mogadiscio.",
+    "c": "Il papà finta di timbrare le bambine/pacchetti ed esclama di doverli recapitare a Mogadiscio.",
+    "ok": true
+   },
+   {
+    "t": "Sulla Luna.",
+    "c": "La Luna è la destinazione finale raggiunta dalle bambine nell'episodio 'Fuga'.",
+    "ok": false
+   },
+   {
+    "t": "In Italia.",
+    "c": "L'Italia viene citata nell'episodio delle pizzaiole come meta della vacanza della mamma, non nella sedia da consegna.",
+    "ok": false
+   },
+   {
+    "t": "Alla stazione di polizia.",
+    "c": "La polizia è un elemento presente nel gioco del pigiama party.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'Pizzaiole', quale ingrediente Bandit chiede tassativamente di NON mettere sulla sua pizza suprema?",
+  "opts": [
+   {
+    "t": "L'ananas.",
+    "c": "L'ananas viene aggiunto in grande quantità nella pizza fatta successivamente dalle bambine.",
+    "ok": false
+   },
+   {
+    "t": "Il formaggio.",
+    "c": "Il formaggio fa parte degli ingredienti base standard e non viene rifiutato dal cliente.",
+    "ok": false
+   },
+   {
+    "t": "I funghi.",
+    "c": "Bandit ordina una pizza suprema specificando 'senza funghi', anche se poi le bambine glieli mettono per scherzo.",
+    "ok": true
+   },
+   {
+    "t": "La salsiccia.",
+    "c": "L'ingrediente che Bandit detesta e richiede espressamente di escludere sono i funghi.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Per quale motivo Muffin vieta a Bluey di mettere il fango nel bagagliaio della sua nuova macchinina elettrica?",
+  "opts": [
+   {
+    "t": "Perché l'auto è nuova di zecca ed è costata molti soldi.",
+    "c": "Muffin ci tiene molto a mantenere pulita l'auto appena regalata dal padre proprio perché si tratta di un giocattolo costoso.",
+    "ok": true
+   },
+   {
+    "t": "Perché il fango potrebbe rovinare la batteria ricaricabile.",
+    "c": "Sebbene l'auto sia elettrica, la motivazione data da Muffin riguarda il costo e il fatto che sia nuova.",
+    "ok": false
+   },
+   {
+    "t": "Perché la mamma di Muffin le ha proibito di giocare con il fango.",
+    "c": "È Muffin in persona a stabilire la regola per proteggere l'auto nuova.",
+    "ok": false
+   },
+   {
+    "t": "Perché le pizze finirebbero per sporcarsi prima della consegna.",
+    "c": "La preoccupazione di Muffin è legata esclusivamente alla macchina e al suo valore.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Perché la mamma (Chilli) tiene tanto alla vecchia macchinina a pedali anche se si stacca una ruota?",
+  "opts": [
+   {
+    "t": "Perché è stato un regalo del nonno.",
+    "c": "Nel testo si evidenzia il legame con la nascita delle bambine e i momenti trascorsi insieme.",
+    "ok": false
+   },
+   {
+    "t": "Perché è più veloce dell'auto elettrica di Muffin.",
+    "c": "L'auto a pedali è vecchia e scassata, ma ricca di valore emotivo.",
+    "ok": false
+   },
+   {
+    "t": "Perché non vuole spendere soldi per comprarne una nuova.",
+    "c": "La motivazione della mamma è puramente sentimentale e legata ai ricordi di famiglia.",
+    "ok": false
+   },
+   {
+    "t": "Perché è ricca di ricordi di quando le figlie erano neonate.",
+    "c": "La mamma spiega che quella macchina porta con sé tanti ricordi affettivi, come quando ci hanno portato le bimbe a casa appena nate.",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'Benvenuti all’Heeler Hotel!', come preferisce farsi chiamare Bingo mentre gioca all'aiutante dell'hotel?",
+  "opts": [
+   {
+    "t": "Silly Billy.",
+    "c": "Silly Billy è un nome storpiato che Unicorse usa nell'episodio della favola.",
+    "ok": false
+   },
+   {
+    "t": "Fata Madrina.",
+    "c": "Fata Madrina è il soprannome/ruolo attribuito a Frisky nell'episodio 'Due babysitter'.",
+    "ok": false
+   },
+   {
+    "t": "Slobber Dobba.",
+    "c": "Quando il papà la chiama Bingo per prendere i bagagli, lei corregge dicendo di chiamarsi Slobber Dobba.",
+    "ok": true
+   },
+   {
+    "t": "Cuscino Pazzo.",
+    "c": "Il 'cuscino pazzo' è un ruolo che Bingo desidera fare durante il gioco, ma non è il suo nome da aiutante dell'hotel.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Cosa offre l'aiutante dell'hotel al papà nel cuore della notte nell'episodio 'Hotel'?",
+  "opts": [
+   {
+    "t": "Pollo fritto.",
+    "c": "Il pollo fritto è il cibo citato da Unicorse nell'episodio 'Una favola interrotta'.",
+    "ok": false
+   },
+   {
+    "t": "Una tazza di latte caldo.",
+    "c": "Il servizio in camera stravagante dell'hotel offre cibo da colazione in piena notte, nello specifico il bacon.",
+    "ok": false
+   },
+   {
+    "t": "Pane all'aglio.",
+    "c": "Il pane all'aglio è l'alimento omaggio preparato nel gioco delle pizzaiole.",
+    "ok": false
+   },
+   {
+    "t": "Bacon notturno.",
+    "c": "Slobber Dobba entra nella stanza dicendo 'ora di colazione' e chiedendo chi vuole del 'bacon notturno'.",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'Mini Bluey', qual è la combinazione di merenda preferita di Bingo che la distingue da Bluey?",
+  "opts": [
+   {
+    "t": "Banana e burro d'arachidi.",
+    "c": "Bandit scambia i gusti delle figlie, ma Bingo specifica che a lei piacciono banana e burro d'arachidi, mentre a Bluey formaggio e marmellata.",
+    "ok": true
+   },
+   {
+    "t": "Mela e miele.",
+    "c": "La combinazione corretta amata da Bingo include la banana e il burro d'arachidi.",
+    "ok": false
+   },
+   {
+    "t": "Formaggio e marmellata.",
+    "c": "Formaggio e marmellata è il toast preparato per Bluey.",
+    "ok": false
+   },
+   {
+    "t": "Pane e cioccolata.",
+    "c": "Questa opzione non viene menzionata nel dialogo sulla merenda tra i genitori e le figlie.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Mentre insegna a Bingo come diventare 'Mini Bluey', quale abitudine Bluey dichiara di avere riguardo ai giocattoli?",
+  "opts": [
+   {
+    "t": "Lasciare tutti i giocattoli sparsi per terra.",
+    "c": "Bluey spiega a Bingo che a lei piace lasciare in giro tutti i giocattoli senza metterli a posto.",
+    "ok": true
+   },
+   {
+    "t": "Rimetterli subito in ordine alfabetico.",
+    "c": "Impilare ed ordinare i libri o le cose è l'abitudine ordinata tipica di Bingo.",
+    "ok": false
+   },
+   {
+    "t": "Donarli tutti alla biblioteca della scuola.",
+    "c": "Nel testo si parla dei libri presi in biblioteca che vanno restituiti, non dei giocattoli.",
+    "ok": false
+   },
+   {
+    "t": "Nasconderli sotto il letto della mamma.",
+    "c": "Bluey preferisce semplicemente lasciarli per terra disordinati anziché nasconderli.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Come reagiscono i genitori quando Bingo si trasforma in 'Maxi Bingo' ed è pronta ad aiutare in tutto?",
+  "opts": [
+   {
+    "t": "Preferiscono comunque avere due Bluey perché sono più divertenti.",
+    "c": "Bandit trova due Bluey troppo rumorose e faticose da gestire per via del lavoro da fare in giardino.",
+    "ok": false
+   },
+   {
+    "t": "Bandit esclama che potrebbe abituarsi all'idea di avere due Bingo, offendendo Bluey.",
+    "c": "Bandit apprezza quanto sia tranquilla e d'aiuto Bingo e dice che gli piacerebbe avere due Bingo, facendo sentire Bluey indesiderata.",
+    "ok": true
+   },
+   {
+    "t": "Chiedono a Muffin di insegnare loro a comportarsi bene.",
+    "c": "Muffin non interviene nell'episodio 'Mini Bluey'.",
+    "ok": false
+   },
+   {
+    "t": "Mandano entrambe le bambine a dormire per punizione.",
+    "c": "I genitori non le puniscono, ma capiscono poi di aver ferito i sentimenti di Bluey.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'Fuga', cosa vogliono fare i genitori mentre le bambine rimangono a casa della nonna?",
+  "opts": [
+   {
+    "t": "Fare la spesa e pulire tutta la casa da cima a fondo.",
+    "c": "I genitori vogliono espressamente prendersi un momento di riposo vietato ai bambini.",
+    "ok": false
+   },
+   {
+    "t": "Sdraiarsi su comode amache con occhiali da sole e drink.",
+    "c": "I genitori spiegano che vogliono trascorrere del tempo da soli in tranquillità a bere dai cocchi con gli ombrellini sulle amache.",
+    "ok": true
+   },
+   {
+    "t": "Guidare la macchinina elettrica di Muffin in centro.",
+    "c": "La macchina di Muffin appartiene a un altro episodio e non c'entra con la fuga dei genitori.",
+    "ok": false
+   },
+   {
+    "t": "Andare al cinema a vedere un film per grandi.",
+    "c": "Il loro piano è un puro relax da spiaggisti/resort senza bambini.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Chi è 'Jerry Lee' nel racconto d'invenzione dell'episodio 'Fuga'?",
+  "opts": [
+   {
+    "t": "Un peluche di unicorno che parla.",
+    "c": "L'unicorno parlante si chiama Unicorse.",
+    "ok": false
+   },
+   {
+    "t": "Il maggiordomo scienziato delle bambine.",
+    "c": "Quando il papà chiede chi ha costruito le ruote-razzo, Bluey risponde che Jerry Lee è il loro maggiordomo scienziato.",
+    "ok": true
+   },
+   {
+    "t": "L'autista dell'autobus scolastico.",
+    "c": "Nel gioco della fuga Jerry Lee ricopre il ruolo di maggiordomo tuttofare e scienziato.",
+    "ok": false
+   },
+   {
+    "t": "Il cane dei vicini di casa.",
+    "c": "Il papà di Lucky (Pat) è il vicino di casa.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Quali incredibili strutture possiede l' 'autocasa dei sogni' creata dalla fantasia di Bluey e Bingo?",
+  "opts": [
+   {
+    "t": "Una pista da bowling, un cinema e 100 distributori di pizze.",
+    "c": "Bluey elenca specificamente i negozi di hamburger, le tante camere, i bagni e la spa.",
+    "ok": false
+   },
+   {
+    "t": "11 negozi di hamburger, 20 camere da letto, 40 bagni e una spa sul balcone.",
+    "c": "Nel dialogo, Bluey descrive l'autocasa dei sogni dettagliando esattamente queste caratteristiche esagerate.",
+    "ok": true
+   },
+   {
+    "t": "Un motore a fusione nucleare e un garage per la macchinina di Muffin.",
+    "c": "La descrizione fantasy riguarda comfort domestici e ristoranti fast food.",
+    "ok": false
+   },
+   {
+    "t": "Un campo da calcio sul tetto e una piscina con gli scivoli.",
+    "c": "Le dotazioni descritte dalle bimbe si concentrano su hamburger, bagni e la spa.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'La spiaggia', perché Bluey cammina da sola lungo la riva lasciando il papà e Bingo?",
+  "opts": [
+   {
+    "t": "Per cercare il regno di Dio Nettuno sott'acqua.",
+    "c": "Il papà e Bluey fingono che Dio Nettuno le dia le gambe da sirenetta per camminare sulla sabbia, non nell'acqua dove le è proibito entrare.",
+    "ok": false
+   },
+   {
+    "t": "Per scappare da un pellicano spaventoso.",
+    "c": "Bluey affronta la paura del pellicano lungo il tragitto, ma non è il motivo per cui è partita.",
+    "ok": false
+   },
+   {
+    "t": "Per inseguire un branco di gabbiani che le hanno rubato la merenda.",
+    "c": "Bluey parla ai gabbiani per farsi strada, ma il suo obiettivo primario è raggiungere la mamma.",
+    "ok": false
+   },
+   {
+    "t": "Per raggiungere la mamma e farle vedere una bella conchiglia trovata sulla sabbia.",
+    "c": "Bluey trova una bella conchiglia e ottiene il permesso dal papà di camminare lungo la spiaggia per mostrarla alla mamma.",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "q": "Cosa accade alle impronte della mamma sulla sabbia che Bluey sta seguendo nell'episodio 'La spiaggia'?",
+  "opts": [
+   {
+    "t": "Vengono cancellate da un'onda sfacciata.",
+    "c": "Bluey esclama 'Oh che onda sfacciata hai cancellato le impronte della mia mamma' ritrovandosi smarrita per un momento.",
+    "ok": true
+   },
+   {
+    "t": "Il vento soffia troppo forte e le riempie di sabbia asciutta.",
+    "c": "Nel testo è specificato chiaramente che è un'onda a cancellarle.",
+    "ok": false
+   },
+   {
+    "t": "Vengono coperte dai castelli di sabbia costruiti dai granchi.",
+    "c": "È l'acqua del mare a lavare via le tracce dei passi della mamma.",
+    "ok": false
+   },
+   {
+    "t": "Vengono calpestate da un pellicano di passaggio.",
+    "c": "Il pellicano blocca la strada più avanti, ma non cancella le impronte.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Per quale motivo la cuginetta Muffin si comporta in modo strano (dicendo di essere un 'lama') nell'episodio 'Il pigiama party'?",
+  "opts": [
+   {
+    "t": "Perché ha saltato il secondo riposino pomeridiano ed è ipersensibile alla stanchezza.",
+    "c": "La zia/mamma spiega che Muffin sta togliendo il riposino del pomeriggio e per questo, quando è stanca, diventa incontrollabile.",
+    "ok": true
+   },
+   {
+    "t": "Perché vuole spaventare il papà di Lucky vestita da fenicottero.",
+    "c": "La storia del fenicottero fa parte dei giochi caotici che fa quando è completamente priva di sonno.",
+    "ok": false
+   },
+   {
+    "t": "Perché le bimbe le hanno fatto un incantesimo durante il gioco del ristorante.",
+    "c": "Il suo comportamento bizzarro è dovuto unicamente al riposino saltato.",
+    "ok": false
+   },
+   {
+    "t": "Perché ha bevuto troppa acqua di noce di cocco durante la cena.",
+    "c": "L'acqua di noce di cocco è una frase stramba pronunciata da Muffin nel suo stato di forte stanchezza.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nel gioco del ristorante durante il pigiama party, quale personaggio interpreta la stanchissima Muffin?",
+  "opts": [
+   {
+    "t": "Sheila.",
+    "c": "Sheila e Marito sono i ruoli interpretati dagli altri o citati nei giochi degli adulti/bambini.",
+    "ok": false
+   },
+   {
+    "t": "BuBu / Babu.",
+    "c": "Alla domanda su chi sia il terzo cliente, viene detto che si chiama BuBu (o Babu) e le piacciono le piante.",
+    "ok": true
+   },
+   {
+    "t": "La regina dei fenicotteri.",
+    "c": "Regina dei fenicotteri è un'affermazione urla più tardi mentre scappa dalla polizia.",
+    "ok": false
+   },
+   {
+    "t": "La poliziotta cattiva.",
+    "c": "La poliziotta è il ruolo interpretato da Bluey per inseguire Muffin.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Qual è la differenza fondamentale nelle regole di 'Passa il regalo' sostenuta dal papà di Lucky (Pat)?",
+  "opts": [
+   {
+    "t": "La musica non si ferma mai finché non piangono tutti i bambini.",
+    "c": "La musica viene fermata a caso tramite un pulsante senza guardare i bambini.",
+    "ok": false
+   },
+   {
+    "t": "C'è soltanto un regalo grande al centro e vince un solo bambino.",
+    "c": "Pat si lamenta delle regole moderne in cui tutti vincono un piccolo premio a ogni strato, preferendo la regola tradizionale con un solo vincitore al centro.",
+    "ok": true
+   },
+   {
+    "t": "Ogni strato del regalo contiene $5 per tutti gli invitati.",
+    "c": "I 5 dollari li distribuisce lui al momento di fretta per non far piangere i bimbi che hanno perso, ma non è la sua regola.",
+    "ok": false
+   },
+   {
+    "t": "Il regalo deve essere aperto solo dal festeggiato alla fine della festa.",
+    "c": "Il gioco prevede comunque di passarsi il regalo, ma con un unico premio finale al centro.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Come impara a reagire Bingo quando perde a 'Passa il regalo' con le regole del papà di Lucky?",
+  "opts": [
+   {
+    "t": "Accetta la sconfitta con serenità ed è felice per la vittoria della sua amica Lila.",
+    "c": "La mamma fa notare a Bingo che sta diventando molto brava a perdere, e Bingo risponde che se Lila è felice, lo è anche lei.",
+    "ok": true
+   },
+   {
+    "t": "Si arrabbia e pretende 5 dollari dal papà di Lucky.",
+    "c": "All'inizio il papà di Lucky dà 5 dollari, ma successivamente Bingo impara ad accettare la perdita senza piangere.",
+    "ok": false
+   },
+   {
+    "t": "Si rifiuta di giocare alle feste successive.",
+    "c": "Anzi, alla festa dopo sceglie proprio di giocare con le regole del papà di Lucky.",
+    "ok": false
+   },
+   {
+    "t": "Ruba il regalo vinto dall'amica e scappa via.",
+    "c": "Bingo si dimostra molto altruista e matura nel festeggiare la gioia altrui.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Chi è 'Unicorse' nell'episodio 'Una favola interrotta'?",
+  "opts": [
+   {
+    "t": "Un peluche preferito di Bingo da portare a letto.",
+    "c": "Unicorse è un personaggio irruento usato dal papà per mettere alla prova la pazienza di Bluey e della mamma.",
+    "ok": false
+   },
+   {
+    "t": "Il cavallo magico protagonista della fiaba della regina.",
+    "c": "Nella fiaba originale della regina non ci sono unicorni, ed è proprio di questo che Unicorse si lamenta.",
+    "ok": false
+   },
+   {
+    "t": "Un pupazzo a forma di unicorno molesto e maleducato manovrato dal papà.",
+    "c": "Il papà infila il pupazzo Unicorse per interrompere la lettura della favola della mamma e fare battute fastidiose.",
+    "ok": true
+   },
+   {
+    "t": "L'avvocato difensore scelto dalla mamma per cacciare il papà.",
+    "c": "Unicorse stesso a un certo punto finge di farsi male e urla di volere il suo avvocato.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Qual è il consiglio chiave che la mamma dà a Bluey per gestire il comportamento insopportabile di Unicorse?",
+  "opts": [
+   {
+    "t": "Dargli del pollo fritto così smette di parlare.",
+    "c": "Bluey gli offre del cibo finto, ma il pupazzo continua comunque a masticare a bocca aperta e a disturbare.",
+    "ok": false
+   },
+   {
+    "t": "Fargli fare una mossa di karate per farlo stare zitto.",
+    "c": "Bluey prova a colpirlo, ma questo causa solo altre lamentele da parte del pupazzo.",
+    "ok": false
+   },
+   {
+    "t": "Lanciare il pupazzo fuori dalla finestra.",
+    "c": "La lezione fondamentale riguarda la gestione emotiva nel non dare retta a chi provoca.",
+    "ok": false
+   },
+   {
+    "t": "Non possiamo cambiare gli altri, ma possiamo scegliere di ignorarli e non farci infastidire.",
+    "c": "La mamma insegna a Bluey che non si può cambiare il carattere di Unicorse, ma si può cambiare la propria reazione ignorandolo.",
+    "ok": true
+   }
+  ]
+ },
+ {
+  "q": "In 'Due babysitter', dove lavora lo zio Rad per spiegare la sua assenza durante l'anno?",
+  "opts": [
+   {
+    "t": "Come comandante di navi da crociera.",
+    "c": "Lavora in mare, ma nello specifico su un impianto di estrazione petrolifera.",
+    "ok": false
+   },
+   {
+    "t": "Su una piattaforma petrolifera.",
+    "c": "Durante il gioco delle 20 domande, zio Rad risponde che lavora su una piattaforma petrolifera e per questo lo vedono quasi solo a Natale.",
+    "ok": true
+   },
+   {
+    "t": "In una pizzeria in Italia.",
+    "c": "L'Italia e la pizzeria sono elementi scaturiti dal gioco di finzione con le macchinine.",
+    "ok": false
+   },
+   {
+    "t": "In un hotel a cinque stelle all'estero.",
+    "c": "L'hotel è il gioco di fantasia delle bambine, non il vero lavoro dello zio.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Qual è la vera ragione per cui Bluey ha paura di essere messa a letto dai babysitter?",
+  "opts": [
+   {
+    "t": "Perché Frisky e lo zio Rad litigano sempre durante le favole.",
+    "c": "I due babysitter simpatizzano subito e cercano insieme di farla sentire al sicuro.",
+    "ok": false
+   },
+   {
+    "t": "Perché ha paura che i babysitter le rubino i giocattoli preferiti.",
+    "c": "Bluey non ha paura del furto, ma di rompere la routine e di spaventarsi come successo in passato.",
+    "ok": false
+   },
+   {
+    "t": "L'ultima volta la nonna ha guardato un programma spaventosissimo alla TV tenendo il volume troppo alto.",
+    "c": "Frisky intuisce la verità: la nonna sentiva poco, ha messo il volume al massimo e Bluey si è svegliata spaventata dai suoni del programma.",
+    "ok": true
+   },
+   {
+    "t": "Perché lo zio Rad non conosce le storie dei principi e dei draghi.",
+    "c": "Lo zio Rad racconta la storia a modo suo, ma il trauma di Bluey era legato alla notte trascorsa con la nonna.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Quale prodotto cosmetico scoprono di avere in comune lo zio Rad e Frisky nell'episodio 'Due babysitter'?",
+  "opts": [
+   {
+    "t": "Lo shampoo al latte di mandorla.",
+    "c": "Zio Rad spiega che i suoi capelli fantastici sono merito dello shampoo al latte di mandorla, e Frisky scopre di usare lo stesso identico prodotto.",
+    "ok": true
+   },
+   {
+    "t": "La crema al burro d'arachidi.",
+    "c": "Il burro d'arachidi è l'alimento preferito di Bingo sui toast.",
+    "ok": false
+   },
+   {
+    "t": "Il sapone di pelle di unicorno.",
+    "c": "La pelle è il materiale usato nella fiaba di Unicorse per fabbricare le scarpe.",
+    "ok": false
+   },
+   {
+    "t": "Il bagnoschiuma al cocco.",
+    "c": "Il cocco è legato alla bevanda dell'episodio 'Fuga' e alle battute di Muffin stanca.",
+    "ok": false
+   }
+  ]
+ },
+ {
+  "q": "Nell'episodio 'Una favola interrotta', come risolve la regina il problema delle spine nel suo regno?",
+  "opts": [
+   {
+    "t": "Usa un tosaerba magico di diamanti per rasare il prato.",
+    "c": "Il tosaerba e l'ascia di diamanti sono strumenti usati dalle bambine nell'episodio 'Fuga'.",
+    "ok": false
+   },
+   {
+    "t": "Ordina a Unicorse di bruciare tutti i cespugli spinosi.",
+    "c": "Unicorse interrompe la storia proponendo assurdità, ma la fiaba finisce con l'invenzione delle scarpe.",
+    "ok": false
+   },
+   {
+    "t": "Taglia due piccoli pezzi di pelle e fabbrica delle scarpe da mettere ai piedi.",
+    "c": "Invece di ricoprire tutto il regno di pelle come voleva fare all'inizio, il giullare le suggerisce di coprire solo i piedi creando le scarpe.",
+    "ok": true
+   },
+   {
+    "t": "Costringe tutti gli abitanti a volare a bordo di aquile.",
+    "c": "L'aquila viene usata come mezzo di trasporto nel gioco di 'Fuga'.",
+    "ok": false
+   }
+  ]
+ }
+];
+
+let i = 0, score = 0, locked = false;
+const $ = id => document.getElementById(id);
+const L = ['A','B','C','D'];
+
+function show(){
+  const q = QUIZ[i]; locked = false;
+  $('count').textContent = (i+1) + '/' + QUIZ.length;
+  $('fill').style.width = (i/QUIZ.length*100) + '%';
+  $('pts').textContent = '⭐ ' + score;
+  $('q').textContent = q.q;
+  $('next').classList.remove('show');
+  const ul = $('answers'); ul.innerHTML = '';
+  q.opts.forEach((o,k) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'answer';
+    b.innerHTML = '<div class="row"><span class="letter">'+L[k]+'</span><span class="t"></span></div>';
+    b.querySelector('.t').textContent = o.t;
+    b.addEventListener('click', () => pick(k));
+    li.appendChild(b); ul.appendChild(li);
+  });
+}
+
+function addComment(btn, text, ok){
+  const d = document.createElement('div');
+  d.className = 'comment';
+  d.innerHTML = '<span class="verdict">'+(ok ? '✅ Giusto!' : '❌ Non è questa')+'</span>';
+  d.appendChild(document.createTextNode(text));
+  btn.appendChild(d);
+}
+
+function pick(k){
+  if (locked) return; locked = true;
+  const q = QUIZ[i];
+  const btns = document.querySelectorAll('.answer');
+  const right = q.opts.findIndex(o => o.ok);
+  btns.forEach((b,j) => { b.disabled = true; if (j!==k && j!==right) b.classList.add('dim'); });
+  if (k === right){
+    score++;
+    btns[k].classList.add('correct');
+    addComment(btns[k], q.opts[k].c, true);
+  } else {
+    btns[k].classList.add('wrong');
+    addComment(btns[k], q.opts[k].c, false);
+    btns[right].classList.add('correct');
+    addComment(btns[right], q.opts[right].c, true);
+  }
+  $('pts').textContent = '⭐ ' + score;
+  $('fill').style.width = ((i+1)/QUIZ.length*100) + '%';
+  const n = $('next');
+  n.textContent = (i === QUIZ.length-1) ? 'Vedi il risultato 🎉' : 'Avanti ➜';
+  n.classList.add('show');
+  n.focus({preventScroll:true});
+  n.scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+$('next').addEventListener('click', () => {
+  if (i < QUIZ.length-1){ i++; show(); window.scrollTo({top:0,behavior:'smooth'}); }
+  else finish();
+});
+
+function finish(){
+  $('quiz').classList.add('hidden');
+  $('result').classList.remove('hidden');
+  const n = QUIZ.length, p = score/n;
+  let e, t, m;
+  if (p === 1){ e='🏆'; t='Fantastico!'; m='Hai risposto giusto a tutte le domande. Sei un vero esperto di Bluey!'; }
+  else if (p >= .75){ e='🌟'; t='Bravissimo!'; m='Conosci davvero bene gli episodi. Ancora un piccolo sforzo e fai il pieno!'; }
+  else if (p >= .5){ e='😊'; t='Bel lavoro!'; m='Sei a buon punto. Guarda ancora qualche episodio e riprova!'; }
+  else { e='🐾'; t='Ci sei quasi!'; m='Guarda di nuovo gli episodi con attenzione e poi riprova: andrà meglio!'; }
+  $('rEmoji').textContent = e; $('rTitle').textContent = t;
+  $('rScore').textContent = score + ' / ' + n; $('rMsg').textContent = m;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+$('again').addEventListener('click', () => {
+  i = 0; score = 0;
+  $('result').classList.add('hidden'); $('quiz').classList.remove('hidden');
+  show();
+});
+
+show();
+</script>
+</body>
+</html>
