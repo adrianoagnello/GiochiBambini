@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piccoli Programmatori</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+:root{--cell:#eaf7e4;--bot:#ffe27a;--board:#5a3d7a;--bg:linear-gradient(160deg,#fff3d6,#ffe0ef 55%,#e3f0ff)}
+body[data-theme=sea]{--cell:#d9f2ff;--bot:#fff3b0;--board:#1f6fa5;--bg:linear-gradient(160deg,#e0f7ff,#b9e6ff 55%,#e3f6ee)}
+body[data-theme=field]{--cell:#e6f5c9;--bot:#ffe9a8;--board:#5b8c3a;--bg:linear-gradient(160deg,#fff8dc,#e8f6c8 55%,#dff3ff)}
+body{margin:0;font-family:Nunito,"Trebuchet MS",sans-serif;font-weight:700;color:#3b2a4a;background:var(--bg);min-height:100vh;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:10px 16px 30px}
+h1,h2{font-family:Fredoka,"Trebuchet MS",sans-serif;margin:0}
+h1{font-size:1.5rem;text-align:center}
+h2{font-size:1.05rem;margin-bottom:6px}
+a{color:#6b4fa0;text-decoration:none}
+.panel{background:#fff;border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 6px 18px rgba(90,60,120,.13)}
+button{font:inherit;border:0;border-radius:12px;cursor:pointer;color:#3b2a4a;background:#eee8fb;min-height:44px;padding:6px 12px;box-shadow:0 3px 0 rgba(90,60,120,.25)}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.cap{width:100%;text-align:center;font-size:.8rem;color:#7a6890;margin-top:2px}
+#levels button,#worlds button{min-width:44px;padding:4px 10px}
+#levels .on,#worlds .on{background:#6c63e8;color:#fff}
+#msg{text-align:center;min-height:2.8em;margin:8px 0}
+#board{display:grid;gap:3px;width:min(100%,46vh);min-width:260px;margin:0 auto;background:var(--board);padding:5px;border-radius:14px}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:var(--cell);border-radius:7px;font-size:clamp(1.2rem,6.5vw,2rem);min-width:0;overflow:hidden}
+.cell svg{width:80%;height:80%}
+.cell.bot{background:var(--bot)}
+#program{display:flex;flex-wrap:wrap;gap:6px;min-height:62px;align-items:flex-start;background:#f7f2ff;border-radius:12px;padding:8px}
+.blk{background:#2f9e6e;color:#fff;font-size:1.15rem}
+.box{display:flex;flex-direction:column;gap:6px;border:3px solid;border-radius:14px;padding:5px;max-width:100%}
+.box.r{border-color:#f0932b;background:#fff1de}
+.box.w{border-color:#3a86ff;background:#e8f1ff}
+.box.i{border-color:#e056a0;background:#ffe9f4}
+.head{color:#fff;text-align:left}
+.r>.head{background:#f0932b}.w>.head{background:#3a86ff}.i>.head{background:#e056a0}.head.els{background:#a8286f}
+.inner{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:40px;padding:2px 2px 2px 8px;border-left:6px solid rgba(0,0,0,.14);border-radius:6px}
+.inner.act{outline:3px dashed #ffb800;outline-offset:2px}
+.vuoto{color:#8d7ca6;font-size:.85rem}
+.sel{outline:4px solid #ffd21f}
+.run{outline:4px solid #6c63e8;transform:scale(1.06)}
+.bad{background:#d9534f!important}
+.empty{color:#8d7ca6}
+.arrow{font-size:1.9rem;width:64px;height:60px;background:#2f9e6e;color:#fff}
+.ctl{color:#fff}.ctl.r{background:#f0932b}.ctl.w{background:#3a86ff}.ctl.i{background:#e056a0}
+#go{background:#6c63e8;color:#fff;font-size:1.2rem;padding:8px 22px}
+#num{font-size:1.5rem;min-width:2ch;text-align:center}
+.cond.on,#notBtn.on{background:#ffd21f;outline:3px solid #b38b00}
+pre{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem;white-space:pre-wrap;background:#2b2140;color:#e8e1ff;border-radius:12px;padding:10px;font-weight:600}
+summary{cursor:pointer}
+.scen{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:10px 0;padding:12px 14px;font-size:1.15rem;color:#fff;border-radius:16px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.scen .big{font-size:2.4rem}
+.scen small{display:block;font-weight:600;opacity:.95}
+.s1{background:#6c63e8}.s2{background:#1f9bd1}.s3{background:#4f9d3a}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">← Torna alla Bottega dei Giochi</a>
+
+<section id="pick" class="panel">
+  <h1>Piccoli Programmatori</h1>
+  <p style="text-align:center;margin:6px 0">Scegli la tua avventura!</p>
+  <button class="scen s1" data-t="space"><span class="big">🤖</span><span>Il robottino nello spazio<small>Raggiungi il razzo tra le stelle</small></span></button>
+  <button class="scen s2" data-t="sea"><span class="big">🐠</span><span>Il pesciolino nel mare<small>Raccogli le stelle marine e torna alla grotta</small></span></button>
+  <button class="scen s3" data-t="field"><span class="big">🐰</span><span>Il coniglietto nel prato<small>Raccogli le carote e torna alla tana</small></span></button>
+</section>
+
+<div id="game" class="hidden">
+<h1 id="title"></h1>
+<div class="panel" id="levels"></div>
+<p id="msg" role="status"></p>
+<div id="worlds" class="row hidden" style="margin-bottom:8px"></div>
+<div id="board"></div>
+
+<section class="panel">
+  <h2>Il tuo programma <span id="count"></span></h2>
+  <div id="program"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="go">▶ Via!</button>
+    <button id="undo">⌫ Togli</button>
+    <button id="clear">🗑 Cancella tutto</button>
+    <button id="next" class="hidden">Prossimo livello ➜</button>
+  </div>
+  <details id="codeBox" style="margin-top:10px"><summary>👀 Guarda il codice</summary><pre id="code"></pre></details>
+</section>
+
+<section class="panel">
+  <h2>Istruzioni</h2>
+  <div class="row" id="stepRow">
+    <span id="numLabel">Passi:</span>
+    <button id="minus" aria-label="meno">−</button><span id="num">1</span><button id="plus" aria-label="più">+</button>
+  </div>
+  <div id="condPanel" class="hidden">
+    <div class="cap" style="margin-bottom:6px">Scegli la condizione:</div>
+    <div class="row" id="condBtns"></div>
+    <div class="row" style="margin-top:8px"><button id="notBtn">NON</button><button id="elseBtn" class="hidden">➕ altrimenti</button></div>
+  </div>
+  <div class="row" id="arrows" style="margin-top:10px"></div>
+  <div class="row" style="margin-top:10px">
+    <button id="loopBtn" class="ctl r">🔁 Ripeti</button>
+    <button id="whileBtn" class="ctl w">🔁 Finché</button>
+    <button id="ifBtn" class="ctl i">❓ Se</button>
+    <button id="close" class="hidden">✔ Chiudi il blocco</button>
+  </div>
+</section>
+<p style="text-align:center"><button id="change">🎨 Cambia scenario</button></p>
+</div>
+</main>
+
+<script>
+/* ---------- Scenari ---------- */
+const SVG_STAR='<svg viewBox="0 0 100 100"><polygon points="50,6 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38" fill="#ff8a5b" stroke="#c4552b" stroke-width="4" stroke-linejoin="round"/></svg>';
+const SVG_CAVE='<svg viewBox="0 0 100 100"><path d="M6 94V54Q6 10 50 10Q94 10 94 54V94Z" fill="#7a8a99"/><path d="M28 94V62Q28 36 50 36Q72 36 72 62V94Z" fill="#1d2b3a"/></svg>';
+const SVG_BURROW='<svg viewBox="0 0 100 100"><path d="M4 94Q50 -8 96 94Z" fill="#9b6b3f"/><ellipse cx="50" cy="80" rx="21" ry="14" fill="#2c1a0e"/><path d="M0 94H100" stroke="#4f9d3a" stroke-width="8"/></svg>';
+const THEMES={
+ space:{title:'🤖 Robottino Programmatore',hero:'🤖',goal:'🚀',item:'⭐',obs:'🪨',
+  w:{hero:'il robottino',Hero:'Il robottino',goalTo:'al razzo',goalOn:'sul razzo',items:'le stelle',obsSg:'una roccia',obsAt:'alle rocce'}},
+ sea:{title:'🐠 Pesciolino Programmatore',hero:'🐠',goal:SVG_CAVE,item:SVG_STAR,obs:'🪨',
+  w:{hero:'il pesciolino',Hero:'Il pesciolino',goalTo:'alla grotta',goalOn:'nella grotta',items:'le stelle marine',obsSg:'uno scoglio',obsAt:'agli scogli'}},
+ field:{title:'🐰 Coniglietto Programmatore',hero:'🐰',goal:SVG_BURROW,item:'🥕',obs:'🌳',
+  w:{hero:'il coniglietto',Hero:'Il coniglietto',goalTo:'alla tana',goalOn:'nella tana',items:'le carote',obsSg:'un albero',obsAt:'agli alberi'}}
+};
+let theme=THEMES.space;
+const T=s=>s.replace(/\{(\w+)\}/g,(_,k)=>theme.w[k]||'');
+
+/* ---------- Livelli ----------
+   Mappa: R eroe, G meta, * oggetto, # ostacolo, . libero.
+   Un livello può avere più "mondi": il programma deve funzionare in tutti.
+   Programma: "d2" = destra 2 passi; ["x",3,[...]] ripeti; ["w",cond,[...]] finché; ["i",cond,[...],[...]] se/altrimenti */
+const GN={k:'goal',not:true}, FREE_R={k:'obs',d:'d',not:true}, OBS_R={k:'obs',d:'d',not:false};
+const LEVELS=[
+ {text:"Porta {hero} {goalTo}. Tocca la freccia e poi Via!",max:1,tools:[],conds:[],maps:[[".....",".....","R*.G.",".....","....."]]},
+ {text:"Scegli quanti passi fare con − e +.",max:2,tools:[],conds:[],maps:[["....G","....*",".....",".###.","R.*.."]]},
+ {text:"Attento {obsAt}: giraci intorno!",max:3,tools:[],conds:[],maps:[["..*..",".###.","R.#.G",".....","....."]]},
+ {text:"Raccogli tutte {items} prima di arrivare {goalTo}.",max:4,tools:[],conds:[],maps:[["*...*",".###.",".###.",".###.","R..G."]]},
+ {text:"Sali la scala! Usa 🔁 Ripeti e metti dentro le frecce.",max:3,tools:['r'],conds:[],maps:[["....G","...*.","..*..",".*...","R...."]]},
+ {text:"Una scala più larga: quali mosse si ripetono?",max:3,tools:['r'],conds:[],maps:[[".......",".......",".......","......G","....*..","..*....","R......"]]},
+ {text:"Fai il giro e raccogli {items} con un Ripeti.",max:5,tools:['r'],conds:[],maps:[["*.*.*.G",".#.#.#.",".#.#.#.","R#*#*#."]]},
+ {text:"🔍 Trova l'errore! Il programma è quasi giusto: correggilo.",max:3,tools:[],conds:[],maps:[["..*.G",".....","...#.",".....","R.*.."]],preset:["d2","s3","d2"]},
+ /* --- Finché e Se --- */
+ {text:"La strada cambia in ogni mondo! Usa 🔁 Finché: cammina finché NON sei arrivato 🏁.",max:2,tools:['w'],conds:['goal'],maps:[
+   [".....",".....","R..G.",".....","....."],
+   [".....",".....","R...G",".....","....."],
+   [".....",".....","R.G..",".....","....."]]},
+ {text:"Una scala di lunghezza diversa in ogni mondo. Quali mosse si ripetono?",max:3,tools:['w'],conds:['goal'],maps:[
+   [".....",".....","..G..",".....","R...."],
+   [".....","...G.",".....",".....","R...."],
+   ["....G",".....",".....",".....","R...."]]},
+ {text:"Cammina finché la strada a ➡️ è libera: {hero} si fermerà prima di {obsSg}.",max:2,tools:['w'],conds:['goal','obs'],maps:[
+   [".....",".....","R..G#",".....","....."],
+   [".....",".....","R.G#.",".....","....."],
+   [".....",".....","RG#..",".....","....."]]},
+ {text:"Ripeti 8 volte: se a ➡️ c'è {obsSg} vai ⬆️, altrimenti vai ➡️. Prova a costruirlo!",max:4,tools:['r','i'],conds:['obs'],maps:[
+   ["....G",".....",".....","...#.","R.#.."],
+   ["....G","..#..",".....",".....","R..#."],
+   ["....G",".....",".....","..#..","R#..."]]},
+ {text:"Non sai quanti passi servono! Metti insieme 🔁 Finché e ❓ Se.",max:4,tools:['w','i'],conds:['goal','obs'],maps:[
+   [".....",".....","....G","...#.","R.#.."],
+   [".....","..#..",".....","....G","R..#."],
+   [".....","....G",".....","..#..","R#..."]]},
+ {text:"Il gran finale! Raccogli {items} lungo la strada: il tuo programma funziona in tutti i mondi?",max:4,tools:['w','i'],conds:['goal','obs'],maps:[
+   [".....G","......","....*.","...*#.","..*#..","R.#..."],
+   [".....G","......",".....*","....*.","...*#.","R..#.."],
+   [".....G","....*.","...*#.","..*#..",".*#...","R#...."]]}
+];
+const DIR={s:[-1,0,"⬆️","su"],g:[1,0,"⬇️","giu"],a:[0,-1,"⬅️","sinistra"],d:[0,1,"➡️","destra"]};
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Stato ---------- */
+let lv=0,wi=0,prog=[],stack=[],sel=null,n=1,running=false,run=0,pos,stars,badNode=null,runNode=null,solved=false,steps=0,started=false;
+const M=()=>LEVELS[lv].maps[wi];
+
+/* ---------- Albero del programma ---------- */
+function parse(p){
+  if(typeof p==="string")return {t:'m',d:p[0],n:+p.slice(1)};
+  if(p[0]==='x')return {t:'r',n:p[1],body:p[2].map(parse)};
+  if(p[0]==='w')return {t:'w',c:{...p[1]},body:p[2].map(parse)};
+  return {t:'i',c:{...p[1]},body:p[2].map(parse),els:p[3]?p[3].map(parse):null};
+}
+const kids=b=>[b.body,b.els].filter(Boolean);
+const total=l=>l.reduce((t,b)=>t+1+(b.t==='m'?0:kids(b).reduce((s,k)=>s+total(k),0)),0);
+function pathTo(list,t){
+  for(const b of list){
+    if(b===t)return [];
+    if(b.t!=='m')for(const key of ['body','els'])if(b[key]){const p=pathTo(b[key],t);if(p)return [{node:b,key},...p]}
+  }
+  return null;
+}
+function removeFrom(list,t){
+  const i=list.indexOf(t);
+  if(i>=0){list.splice(i,1);return true}
+  return list.some(b=>b.t!=='m'&&kids(b).some(k=>removeFrom(k,t)));
+}
+const target=()=>stack.length?stack[stack.length-1].node[stack[stack.length-1].key]:prog;
+function condText(c){
+  const no=c.not?'NON ':'';
+  return c.k==='goal'?`${no}sei arrivato 🏁`:`${no}c'è ${theme.obs} a ${DIR[c.d][2]}`;
+}
+function cond(c){
+  let v;
+  if(c.k==='goal')v=M()[pos[0]][pos[1]]==='G';
+  else{const r=pos[0]+DIR[c.d][0],q=pos[1]+DIR[c.d][1],m=M();v=!m[r]||!m[r][q]||m[r][q]==='#'}
+  return c.not?!v:v;
+}
+
+/* ---------- Disegno ---------- */
+function reset(){
+  stars=new Set();
+  M().forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==="R")pos=[r,c];if(ch==="*")stars.add(r+","+c)}));
+  drawBoard();
+}
+function drawBoard(){
+  const m=M(),b=$("board");
+  b.style.gridTemplateColumns=`repeat(${m[0].length},minmax(0,1fr))`;b.innerHTML="";
+  m.forEach((row,r)=>[...row].forEach((ch,c)=>{
+    const e=document.createElement("div");e.className="cell";
+    if(pos[0]===r&&pos[1]===c){e.textContent=theme.hero;e.classList.add("bot")}
+    else if(ch==="#")e.textContent=theme.obs;
+    else if(ch==="G")e.innerHTML=theme.goal;
+    else if(stars.has(r+","+c))e.innerHTML=theme.item;
+    b.appendChild(e);
+  }));
+}
+function button(text,cls,fn){
+  const e=document.createElement("button");e.textContent=text;e.className=cls;e.onclick=fn;e.disabled=running;return e;
+}
+function mark(e,b){if(b===sel)e.classList.add("sel");if(b===runNode)e.classList.add("run");if(b===badNode)e.classList.add("bad")}
+const isAct=(b,key)=>stack.length&&stack[stack.length-1].node===b&&stack[stack.length-1].key===key;
+function renderList(list,parent){
+  list.forEach(b=>{
+    if(b.t==='m'){const e=button(`${DIR[b.d][2]} ${b.n}`,"blk",()=>pick(b));mark(e,b);parent.appendChild(e);return}
+    const w=document.createElement("div");w.className="box "+b.t;
+    const label=b.t==='r'?`🔁 ${b.n} volte`:b.t==='w'?`🔁 Finché ${condText(b.c)}`:`❓ Se ${condText(b.c)}`;
+    const h=button(label,"head",()=>pick(b));mark(h,b);w.appendChild(h);
+    const part=(l,key)=>{
+      const inner=document.createElement("div");inner.className="inner"+(isAct(b,key)?" act":"");
+      renderList(l,inner);
+      if(!l.length)inner.innerHTML='<span class="vuoto">(vuoto)</span>';
+      w.appendChild(inner);
+    };
+    part(b.body,'body');
+    if(b.t==='i'&&b.els){w.appendChild(button("altrimenti","head els",()=>pickElse(b)));part(b.els,'els')}
+    parent.appendChild(w);
+  });
+}
+function allowed(kind){
+  if(!LEVELS[lv].tools.includes(kind))return false;
+  if(!stack.length)return true;
+  if(stack.length>=2)return false;
+  return kind==='i'&&stack[0].node.t!=='i';
+}
+function cc(c){return c.k==='goal'?(c.not?'!arrivato()':'arrivato()'):(c.not?'!':'')+`ostacolo("${DIR[c.d][3]}")`}
+function toCode(l,ind){
+  const sp='  '.repeat(ind),body=x=>x.length?toCode(x,ind+1):sp+'  // (vuoto)';
+  return l.map(b=>{
+    if(b.t==='m')return `${sp}${DIR[b.d][3]}(${b.n});`;
+    if(b.t==='r')return `${sp}for (let i = 0; i < ${b.n}; i++) {\n${body(b.body)}\n${sp}}`;
+    if(b.t==='w')return `${sp}while (${cc(b.c)}) {\n${body(b.body)}\n${sp}}`;
+    return `${sp}if (${cc(b.c)}) {\n${body(b.body)}\n${sp}}`+(b.els?` else {\n${body(b.els)}\n${sp}}`:'');
+  }).join('\n');
+}
+function draw(){
+  const L=LEVELS[lv],box=$("program");box.innerHTML="";
+  renderList(prog,box);
+  if(!prog.length)box.innerHTML='<span class="empty">Tocca le frecce qui sotto 👇</span>';
+  $("count").textContent=`(blocchi: ${total(prog)} / obiettivo ${L.max})`;
+  $("code").textContent=prog.length?toCode(prog,0):"// Il programma è vuoto";
+  const isCond=sel&&(sel.t==='w'||sel.t==='i'),cur=sel&&(sel.t==='m'||sel.t==='r')?sel:null;
+  $("stepRow").classList.toggle("hidden",!!isCond);
+  $("condPanel").classList.toggle("hidden",!isCond);
+  $("num").textContent=cur?cur.n:n;
+  $("numLabel").textContent=cur&&cur.t==='r'?"Volte:":"Passi:";
+  if(isCond){
+    const cb=$("condBtns");cb.innerHTML="";
+    const opts=[];
+    if(L.conds.includes('goal'))opts.push({k:'goal',txt:'🏁 Arrivato'});
+    if(L.conds.includes('obs'))for(const d of ['s','g','a','d'])opts.push({k:'obs',d,txt:`${theme.obs}${DIR[d][2]}`});
+    opts.forEach(o=>{
+      const e=button(o.txt,"cond"+(sel.c.k===o.k&&(o.k==='goal'||sel.c.d===o.d)?" on":""),()=>{
+        sel.c={k:o.k,d:o.d,not:sel.c.not};edited();
+      });
+      cb.appendChild(e);
+    });
+    $("notBtn").classList.toggle("on",sel.c.not);
+    $("elseBtn").classList.toggle("hidden",!(sel.t==='i'&&sel.els===null));
+  }
+  $("loopBtn").classList.toggle("hidden",!allowed('r'));
+  $("whileBtn").classList.toggle("hidden",!allowed('w'));
+  $("ifBtn").classList.toggle("hidden",!allowed('i'));
+  $("close").classList.toggle("hidden",!stack.length);
+  document.querySelectorAll("#arrows button,#condPanel button,.ctl,#close,#minus,#plus,#undo,#clear,#levels button,#worlds button,#change").forEach(e=>e.disabled=running);
+  $("go").textContent=running?"⏹ Stop":"▶ Via!";
+  $("next").classList.toggle("hidden",!solved||running||lv===LEVELS.length-1);
+  const wr=$("worlds");wr.classList.toggle("hidden",L.maps.length<2);wr.innerHTML="";
+  if(L.maps.length>1)L.maps.forEach((_,i)=>{
+    const e=button(`🌍 Mondo ${i+1}`,i===wi?"on":"",()=>{wi=i;reset();draw()});wr.appendChild(e);
+  });
+}
+
+/* ---------- Modifica del programma ---------- */
+function edited(){badNode=null;solved=false;reset();draw()}
+function pick(b){
+  badNode=null;
+  if(b.t==='m')sel=sel===b?null:b;
+  else{
+    const anc=pathTo(prog,b)||[];
+    if(sel===b&&isAct(b,'body')){sel=null;stack=anc}
+    else{sel=b;stack=anc.concat({node:b,key:'body'})}
+  }
+  draw();
+}
+function pickElse(b){sel=b;stack=(pathTo(prog,b)||[]).concat({node:b,key:'els'});draw()}
+function step(delta){
+  const cur=sel&&(sel.t==='m'||sel.t==='r')?sel:null;
+  const v=Math.min(9,Math.max(1,(cur?cur.n:n)+delta));
+  if(cur){cur.n=v;edited()}else{n=v;draw()}
+}
+function addArrow(d){if(!sel||sel.t==='m'||sel.t==='r')sel=null;target().push({t:'m',d,n});n=1;edited()}
+function addControl(kind){
+  const node=kind==='r'?{t:'r',n:Math.max(2,n),body:[]}
+    :kind==='w'?{t:'w',c:{...GN},body:[]}
+    :{t:'i',c:{...OBS_R},body:[],els:null};
+  target().push(node);n=1;sel=node;stack.push({node,key:'body'});edited();
+}
+function undo(){
+  if(sel){
+    removeFrom(prog,sel);
+    const i=stack.findIndex(s=>s.node===sel);if(i>=0)stack=stack.slice(0,i);
+  }else{
+    const list=target();
+    if(list.length)list.pop();
+    else if(stack.length){
+      const top=stack.pop();
+      if(top.key==='els')top.node.els=null;else removeFrom(prog,top.node);
+    }else return;
+  }
+  sel=null;edited();
+}
+
+/* ---------- Esecuzione ---------- */
+const fail=(b,text)=>{badNode=b;$("msg").textContent=text};
+async function execute(list,id){
+  for(const b of list){
+    if(id!==run)return false;
+    if(b.t==='m'){
+      for(let i=0;i<b.n;i++){
+        runNode=b;draw();await sleep(380);if(id!==run)return false;
+        const m=M(),r=pos[0]+DIR[b.d][0],c=pos[1]+DIR[b.d][1];
+        if(++steps>80){fail(b,"🌀 Troppi passi: il programma gira in tondo!");return false}
+        if(!m[r]||!m[r][c]||m[r][c]==="#"){fail(b,"💥 Ops! Da qui non si passa. Controlla il blocco rosso.");return false}
+        pos=[r,c];stars.delete(r+","+c);drawBoard();
+      }
+    }else if(b.t==='r'){
+      if(!b.body.length){fail(b,"Il blocco Ripeti è vuoto: metti dentro qualche istruzione.");return false}
+      for(let i=0;i<b.n;i++){
+        runNode=b;draw();await sleep(200);if(id!==run)return false;
+        if(!await execute(b.body,id))return false;
+      }
+    }else if(b.t==='w'){
+      if(!b.body.length){fail(b,"Il blocco Finché è vuoto: metti dentro qualche istruzione.");return false}
+      for(let g=0;;g++){
+        runNode=b;draw();await sleep(300);if(id!==run)return false;
+        if(!cond(b.c))break;
+        if(g>=30){fail(b,"🌀 Il programma gira in tondo: controlla la condizione!");return false}
+        if(!await execute(b.body,id))return false;
+      }
+    }else{
+      if(!b.body.length&&!(b.els&&b.els.length)){fail(b,"Il blocco Se è vuoto: metti dentro qualche istruzione.");return false}
+      runNode=b;draw();await sleep(300);if(id!==run)return false;
+      const branch=cond(b.c)?b.body:b.els;
+      if(branch&&!await execute(branch,id))return false;
+    }
+  }
+  return true;
+}
+async function go(){
+  if(running){run++;running=false;runNode=null;reset();draw();$("msg").textContent=T(LEVELS[lv].text);return}
+  if(!prog.length){$("msg").textContent="Prima aggiungi almeno una freccia!";return}
+  const id=++run,L=LEVELS[lv],multi=L.maps.length>1;
+  running=true;sel=null;stack=[];badNode=null;solved=false;
+  let ok=true,allStars=true;
+  for(let w=0;w<L.maps.length;w++){
+    if(id!==run)return;
+    wi=w;reset();draw();steps=0;
+    if(multi){$("msg").textContent=`🌍 Mondo ${w+1} di ${L.maps.length}`;await sleep(450);if(id!==run)return}
+    if(!await execute(prog,id)){ok=false;break}
+    if(id!==run)return;
+    if(M()[pos[0]][pos[1]]!=="G"){
+      $("msg").textContent=`Quasi! ${theme.w.Hero} non è ancora ${theme.w.goalOn}.`+(multi?` (mondo ${w+1})`:"");ok=false;break;
+    }
+    if(stars.size)allStars=false;
+    if(multi&&w<L.maps.length-1){$("msg").textContent=`✅ Mondo ${w+1} fatto!`;await sleep(700);if(id!==run)return}
+  }
+  running=false;runNode=null;
+  if(ok){
+    solved=true;const short=total(prog)<=L.max;
+    $("msg").textContent="🎉 "+(multi?"Funziona in tutti i mondi! ":"Arrivato! ")+"🏅".repeat(1+allStars+short)+" "+
+      (!allStars?T("Riesci a prendere tutte {items}?"):!short?`Riesci con ${L.max} blocchi?`:lv===LEVELS.length-1?"Hai finito tutti i livelli!":"Perfetto!");
+  }
+  draw();
+}
+
+/* ---------- Avvio ---------- */
+function load(i){
+  run++;running=false;lv=i;wi=0;prog=(LEVELS[i].preset||[]).map(parse);stack=[];sel=badNode=runNode=null;n=1;solved=false;
+  $("msg").textContent=T(LEVELS[i].text);
+  [...$("levels").querySelectorAll("button")].forEach((e,j)=>e.classList.toggle("on",i===j));
+  reset();draw();
+}
+function setTheme(key){
+  theme=THEMES[key];document.body.dataset.theme=key;$("title").textContent=theme.title;
+  document.title=theme.title.slice(3);
+}
+function choose(key){
+  setTheme(key);$("pick").classList.add("hidden");$("game").classList.remove("hidden");
+  if(!started){started=true;load(0)}else{if(!running)$("msg").textContent=T(LEVELS[lv].text);reset();draw()}
+}
+function buildLevels(){
+  const lv$=$("levels");
+  [["🌱 Primi passi",0,8],["🔁 Finché e ❓ Se",8,LEVELS.length]].forEach(([cap,a,b])=>{
+    const c=document.createElement("div");c.className="cap";c.textContent=cap;lv$.appendChild(c);
+    const r=document.createElement("div");r.className="row";r.style.width="100%";
+    for(let i=a;i<b;i++)r.appendChild(button(i+1,"",()=>load(i)));
+    lv$.appendChild(r);
+  });
+}
+buildLevels();
+for(const d of ["s","g","a","d"]){
+  const e=button(DIR[d][2],"arrow",()=>addArrow(d));e.setAttribute("aria-label",{s:"su",g:"giù",a:"sinistra",d:"destra"}[d]);$("arrows").appendChild(e);
+}
+document.querySelectorAll(".scen").forEach(b=>b.onclick=()=>choose(b.dataset.t));
+$("change").onclick=()=>{$("game").classList.add("hidden");$("pick").classList.remove("hidden")};
+$("minus").onclick=()=>step(-1);
+$("plus").onclick=()=>step(1);
+$("loopBtn").onclick=()=>addControl('r');
+$("whileBtn").onclick=()=>addControl('w');
+$("ifBtn").onclick=()=>addControl('i');
+$("notBtn").onclick=()=>{sel.c.not=!sel.c.not;edited()};
+$("elseBtn").onclick=()=>{sel.els=[];stack[stack.length-1].key='els';edited()};
+$("close").onclick=()=>{stack.pop();sel=null;draw()};
+$("undo").onclick=undo;
+$("clear").onclick=()=>{prog=[];stack=[];sel=null;edited()};
+$("go").onclick=go;
+$("next").onclick=()=>{load(lv+1);scrollTo({top:0,behavior:"smooth"})};
+setTheme('space');
+</script>
+</body>
+</html>
